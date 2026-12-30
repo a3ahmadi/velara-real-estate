@@ -10,19 +10,26 @@ const brand=`<a class="brand" href="index.html"><img src="assets/velara.svg" alt
 const url=p=>'property.html?id='+p.id
 const inventory='properties.html'
 const saved=new Set()
-try{for(const id of JSON.parse(localStorage.getItem('velara.saved')||'[]'))saved.add(id)}catch{}
+function loadFavorites(){
+ try{
+  const ids=JSON.parse(sessionStorage.getItem('velara.saved')||'[]')
+  for(const id of ids)saved.add(id)
+ }catch{}
+}
+loadFavorites()
 const money=x=>x>=1000?fa(x/1000)+' میلیارد':fa(x)+' میلیون'
 const cost=p=>p.deal===1?`${p.rent?'ودیعه':'رهن کامل'} ${money(p.price)}${p.rent?' · اجاره '+money(p.rent):''}`:(p.deal===2?'بودجه تا ':'')+money(p.price)
 const heading=(n,title,more='')=>`<div class="heading"><h2><small>${digits(number(n))}</small> ${title}</h2>${more}</div>`
 const section=(n,title,content,more='',id='')=>`<section class="wrap block" id="${id}">${heading(n,title,more)}${content}</section>`
 const grid=body=>`<div class="grid">${body}</div>`
-const paths={properties:'موجودی املاک',categories:'دسته‌بندی املاک',team:'مشاوران ولارا',about:'درباره ما',contact:'تماس با ما',cooperation:'همکاری با ولارا',favorites:'علاقه‌مندی‌ها',blog:'وبلاگ',faq:'سؤالات متداول'}
+const paths={tools:'ابزارها',properties:'موجودی املاک',categories:'دسته‌بندی املاک',team:'مشاوران ولارا',about:'درباره ما',contact:'تماس با ما',cooperation:'همکاری با ولارا',favorites:'علاقه‌مندی‌ها',blog:'وبلاگ',faq:'سؤالات متداول'}
 const navLinks=Object.entries(paths).map(([k,v])=>`<a href="${k}.html">${v}</a>`).join('')
 function dropdown(i,name){
  const base=inventory+'?deal='+i
  return `<div class="drop"><a href="${base}">${name} ${icon('arrow-down-s')}</a><div>${types.map((t,j)=>`<a href="${base}&type=${j}">${icon(['building-4','home-5','briefcase-4','building'][j])} ${t}</a>`).join('')}</div></div>`
 }
-const header=`<div id="progress"></div><header>${brand}<nav><a href="properties.html">موجودی املاک</a>${dropdown(0,'خرید و فروش')}${dropdown(1,'رهن و اجاره')}<a href="index.html#tools">ابزارها</a><a href="blog.html">وبلاگ</a><a href="contact.html">تماس</a></nav><a href="contact.html" class="quick">${icon('phone')} تماس سریع</a><button aria-label="منو" id="menu">${icon('menu')}</button></header>`
+const header=`<div id="progress"></div><header>${brand}<nav><a href="index.html">صفحه اصلی</a><a href="properties.html">موجودی املاک</a>${dropdown(0,'خرید و فروش')}${dropdown(1,'رهن و اجاره')}<a href="tools.html">ابزارها</a><a href="blog.html">وبلاگ</a><a href="about.html">درباره ما</a><a href="contact.html">تماس</a></nav><a href="contact.html" class="quick">${icon('phone')} تماس سریع</a><button aria-label="منو" id="menu">${icon('menu')}</button></header>`
+const activePage=({property:'properties',article:'blog'})[page]||page
 const footer=`<footer><div class="wrap">${brand}<p>گروه مشاوران املاک ولارا · تهران، شمیرانات</p><div class="footlinks">${navLinks}</div><hr>نسخه نمایشی · اطلاعات املاک، تصاویر، قیمت‌ها و مشخصات مشاوران نمونه هستند.</div></footer>`
 function hero(){
  return `<section class="hero" aria-label="املاک منتخب">
@@ -122,19 +129,52 @@ function categories(){
 function team(){return grid(agents.map(([name,job,img,desc],i)=>`<article class="panel">${photo(img,name)}<h3>${name}</h3><strong>${job}</strong><p>${desc}</p>${link('contact.html?agent='+i,'ارتباط با مشاور')}</article>`).join(''))}
 function blog(){return posts.map(([tag,title,img],i)=>`<a class="card story" href="article.html?id=${i+1}">${photo(img,title)}<div class="info"><small>${tag}　·　۲ دقیقه مطالعه</small><h3>${title}</h3>${icon('arrow-left')}</div></a>`).join('')}
 function faq(limit){return questions.slice(0,limit).map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('')}
-function select(key,label,items){return `<label>${label}<select name="${key}"><option value="">همه</option>${items.map((t,i)=>`<option value="${i}">${t}</option>`).join('')}</select></label>`}
+function select(key,label,items,values=items.map((_,i)=>i)){
+ const options=items.map((text,i)=>`<option value="${values[i]}">${text}</option>`)
+ return `<label>${label}<select name="${key}"><option value="">همه</option>${options.join('')}</select></label>`
+}
+const regionField=select('region','منطقه',regionNumbers.map(n=>'منطقه '+fa(n)),regionNumbers)
 const fields=select('deal','نوع معامله',deals)+select('type','نوع ملک',types)+select('area','محله',districts)
-const stats=`<div class="stats">${['خانه برای فروش','خانه برای اجاره','درخواست خرید'].map((t,i)=>`<a href="properties.html?deal=${i}"><b>${fa(listings.filter(p=>p.deal===i&&(i===2||p.type!==2)).length)}</b>${t} ${icon('arrow-left-up')}</a>`).join('')}</div>`
+const stats=`<div class="stats">${['خانه برای فروش','خانه برای اجاره','درخواست خرید'].map((title,deal)=>{
+ const filters=deal===2?{deal}:{deal,residential:'on'}
+ const count=filterListings(new URLSearchParams(filters)).length
+ return `<a href="${resultsLink(filters)}"><b>${fa(count)}</b>${title} ${icon('arrow-left-up')}</a>`
+}).join('')}</div>`
 const intro=`<div class="split"><button class="film" data-video="0">${photo(1732414)}<span>${icon('play-circle')} ویدیوی معرفی ملک نمونه</span></button><div><h2>گروه مشاوران املاک ولارا</h2><p>از انتخاب محله تا بازدید خانه، مشاوران ولارا در کنار شما هستند. خانه‌های شمال تهران را بر اساس بودجه، متراژ و امکانات مقایسه کنید و گزینه‌های دلخواهتان را برای بازدید نگه دارید.</p>${link('team.html','آشنایی با مشاوران')}</div></div>`
+const searchTools=`${heading(1,'جست‌وجوی ملک',link('favorites.html','علاقه‌مندی‌ها'))}<form action="properties.html" class="search">${fields}<button class="btn">${icon('search')} جست‌وجو و فیلتر</button></form>${stats}`
+
+const offers = {
+ rent: {deal:1,residential:'on'},
+ district: {region:1,deal:0},
+ budget: {deal:1,area:1,deposit1:999},
+ newBuild: {deal:0,age1:0},
+}
+function resultsLink(filters){
+ return inventory+'?'+new URLSearchParams(filters)
+}
+function collection(n,title,filters){
+ const items=filterListings(new URLSearchParams(filters)).slice(0,3)
+ return section(n,title,grid(items.map(card).join('')),link(resultsLink(filters),'مشاهده بیشتر'))
+}
+function promotion(filters,img,title,caption){
+ return `<a class="promo wrap" href="${resultsLink(filters)}">
+  ${photo(img)}<div><h2>${title}</h2><p>${caption}</p><span>مشاهده فایل‌ها ${icon('arrow-left')}</span></div>
+ </a>`
+}
 function home(){return hero()+`<div class="ribbon">${('<span>خرید و فروش　 •　 آپارتمان نوساز　 •　 رهن و اجاره　 •　 خانه ویلایی　 •　 مشاوره تخصصی　 •　 </span>').repeat(6)}</div>
- <section class="wrap block" id="tools">${heading(1,'جست‌وجوی ملک',link('favorites.html','علاقه‌مندی‌ها'))}<form action="properties.html" class="search">${fields}<button class="btn">${icon('search')} جست‌وجو و فیلتر</button></form>${stats}</section>`+
+ <section class="wrap block" id="tools">${searchTools}</section>`+
  section(2,'تازه‌ترین املاک',grid(listings.slice(0,6).map(card).join('')),link(inventory,'همه املاک'))+
- section(3,'دسته‌بندی املاک',categories(),link('categories.html','همه دسته‌ها'))+
- section(4,'درباره ولارا',intro,link('about.html','درباره ما'))+
- section(5,'مشاوران ما',team(),link('team.html','تیم ولارا'))+
+ collection(3,'خانه‌های اجاره‌ای',offers.rent)+
+ promotion(offers.budget,1571458,'با ودیعه زیر یک میلیارد در زعفرانیه خانه بگیرید','اجاره ماهانه از ۲۲ میلیون تومان')+
+ collection(4,'فروش در منطقه یک تهران',offers.district)+
+ section(5,'دسته‌بندی املاک',categories(),link('categories.html','همه دسته‌ها'))+
+ promotion(offers.newBuild,323780,'اولین ساکن خانه باشید','خانه‌های نوساز برای فروش')+
+ collection(6,'اجاره در زعفرانیه با ودیعه زیر یک میلیارد',offers.budget)+
+ section(7,'درباره ولارا',intro,link('about.html','درباره ما'))+
+ section(8,'مشاوران ما',team(),link('team.html','تیم ولارا'))+
  `<div class="band"><div class="wrap"><h2>ملکی برای فروش یا اجاره دارید؟</h2>${link('cooperation.html','همکاری با ولارا')}</div></div>`+
- section(6,'مجله ولارا',`<div class="window"><div class="slider">${blog()}</div></div>`,`<div class="controls"><button aria-label="مقاله قبلی" id="back">${icon('arrow-right')}</button><button aria-label="مقاله بعدی" id="forward">${icon('arrow-left')}</button>${link('blog.html','همه مقالات')}</div>`)+
- section(7,'سؤالات متداول',faq(3),link('faq.html','همه پرسش‌ها'))
+ section(9,'مجله ولارا',`<div class="window"><div class="slider">${blog()}</div></div>`,`<div class="controls"><button aria-label="مقاله قبلی" id="back">${icon('arrow-right')}</button><button aria-label="مقاله بعدی" id="forward">${icon('arrow-left')}</button>${link('blog.html','همه مقالات')}</div>`)+
+ section(10,'سؤالات متداول',faq(3),link('faq.html','همه پرسش‌ها'))
 }
 const normalize=value=>value.trim().replace(/[۰-۹٠-٩]/g,d=>d.charCodeAt(0)%16).replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[٬,]/g,'')
 const range=(key,title)=>`<fieldset><legend>${title}</legend>${['از','تا'].map((t,i)=>`<input inputmode="numeric" name="${key+i}" placeholder="${t}" aria-label="${title+' '+t}">`).join('')}</fieldset>`
@@ -142,13 +182,26 @@ const tick=(key,title)=>`<label class="tick"><input type="checkbox" name="${key}
 function catalog(){return `<div class="toolbar"><button id="filters" class="btn">${icon('equalizer')} فیلترها</button><b id="count"></b>${link('favorites.html','علاقه‌مندی‌ها')}</div>
 <div id="chips"></div><div class="catalog"><form id="filter" class="panel">
 <div class="toolbar"><strong>فیلتر پیشرفته</strong><button type="reset">پاک کردن</button></div>
-<label>جست‌وجو<input name="q" type="search" placeholder="نام، محله یا کد ملک"></label>${fields}
+<label>جست‌وجو<input name="q" type="search" placeholder="نام، محله یا کد ملک"></label>${regionField}${fields}${tick('residential','فقط مسکونی')}
 <small>همه مبالغ به میلیون تومان</small>
 ${range('price','قیمت کل یا بودجه')+range('deposit','ودیعه')+range('rent','اجاره ماهانه')+tick('full','رهن کامل')+range('size','متراژ (متر مربع)')+range('age','سن بنا (سال)')+range('floor','طبقه')}
 ${select('beds','حداقل تعداد اتاق',['بدون محدودیت','۱','۲','۳','۴','۵'])}
 <b>امکانات</b><div class="checks">${features.map((t,i)=>tick('f'+i,t)).join('')}${tick('video','ویدیودار')}</div>
 <button class="btn apply"></button></form>
 <div><select id="sort" aria-label="مرتب‌سازی"><option value="">ترتیب پیش‌فرض</option><option value="price">کمترین قیمت یا ودیعه</option><option value="-price">بیشترین قیمت یا ودیعه</option><option value="rent">کمترین اجاره ماهانه</option><option value="-size">بیشترین متراژ</option><option value="age">نوسازترین</option></select><div class="grid" id="results"></div></div></div>`}
+function filterListings(query){
+ const v=k=>query.get(k)
+ const within=(k,n)=>(!v(k+0)||n>=+v(k+0))&&(!v(k+1)||n<=+v(k+1))
+ const rentOnly=['deposit0','deposit1','rent0','rent1','full'].some(v)||v('sort')==='rent'
+ return listings.filter(p=>
+  ['deal','type','area','region'].every(k=>!v(k)||+v(k)===p[k])&&
+  (!v('residential')||p.type!==2)&&
+  (!v('q')||normalize([p.title,p.id,types[p.type],districts[p.area]].join(' ')).includes(v('q')))&&
+  (!rentOnly||p.deal===1)&&(!(v('price0')||v('price1'))||p.deal!==1)&&
+  (!v('full')||!p.rent)&&within('price',p.price)&&within('deposit',p.price)&&within('rent',p.rent)&&
+  ['size','age','floor'].every(k=>within(k,p[k]))&&p.beds>=+v('beds')&&
+  (!v('video')||p.video!==null)&&features.every((_,i)=>!v('f'+i)||p.extras.includes(i)))
+}
 function initFilter(){
  const form=$('#filter'),sort=$('#sort'),el=k=>form.elements.namedItem(k)
  for(const x of form.elements){
@@ -159,6 +212,14 @@ function initFilter(){
  }
  sort.value=params.get('sort')||''
  function refresh(){
+  const region=el('region').value
+  const homesOnly=el('residential')
+  if(el('type').value==='2')homesOnly.checked=false
+  homesOnly.disabled=el('type').value==='2'
+  for(const option of el('area').options){
+   option.disabled=region!==''&&option.value!==''&&regions[+option.value]!==+region
+   if(option.disabled&&option.selected)el('area').value=''
+  }
   const deal=el('deal').value
   function disable(field,off){
    field.disabled=off;field.hidden=off
@@ -189,16 +250,7 @@ function initFilter(){
    chip.onclick=()=>{if(x.type==='checkbox')x.checked=false;else x.value='';refresh()}
    chips.append(chip)
   }
-  const v=k=>query.get(k)
-  const within=(k,n)=>(!v(k+0)||n>=+v(k+0))&&(!v(k+1)||n<=+v(k+1))
-  const rentOnly=['deposit0','deposit1','rent0','rent1','full'].some(v)||sort.value==='rent'
-  const result=listings.filter(p=>
-   ['deal','type','area'].every(k=>!v(k)||+v(k)===p[k])&&
-   (!v('q')||normalize([p.title,p.id,types[p.type],districts[p.area]].join(' ')).includes(v('q')))&&
-   (!rentOnly||p.deal===1)&&(!(v('price0')||v('price1'))||p.deal!==1)&&
-   (!v('full')||!p.rent)&&within('price',p.price)&&within('deposit',p.price)&&within('rent',p.rent)&&
-   ['size','age','floor'].every(k=>within(k,p[k]))&&p.beds>=+v('beds')&&
-   (!v('video')||p.video!==null)&&features.every((_,i)=>!v('f'+i)||p.extras.includes(i)))
+  const result=filterListings(query)
   if(sort.value){const k=sort.value.replace('-','');result.sort((a,b)=>(a[k]-b[k])*(sort.value.startsWith('-')?-1:1))}
   $('#count').textContent=fa(result.length)+' نتیجه'
   $('.apply').textContent='مشاهده '+$('#count').textContent
@@ -211,11 +263,113 @@ function initFilter(){
  refresh()
 }
 const missing='<p>این مورد پیدا نشد.</p>'+link('index.html','صفحه اصلی')
+function gallery(p){
+ const thumbs=p.photos.map((img,i)=>`<button data-slide="${i}" aria-label="تصویر ${fa(i+1)}" aria-pressed="${i===0}">${photo(img)}</button>`).join('')
+ return `<div class="gallery">
+  <div class="large">
+   <button class="expand" aria-label="بزرگ‌نمایی عکس">${photo(p.img,p.title)}<span>${icon('zoom-in')} بزرگ‌نمایی</span></button>
+   ${favorite(p)}
+   ${p.video!==null?`<button class="btn" data-video="${p.video}">${icon('play-circle')} پخش ویدیوی نمونه</button>`:''}
+  </div>
+  <div class="thumbs">${thumbs}</div>
+ </div>`
+}
+function initGallery(p){
+ let index=0
+ const thumbs=all('[data-slide]')
+ function selectPhoto(next){
+  index=(next+p.photos.length)%p.photos.length
+  $('.expand img').src=src(p.photos[index])
+  thumbs.forEach((button,i)=>button.setAttribute('aria-pressed',i===index))
+ }
+ thumbs.forEach((button,i)=>button.onclick=()=>selectPhoto(i))
+ $('.expand').onclick=()=>{
+  openModal(`<div class="viewer">
+   <div class="canvas"><img alt="${p.title}" draggable="false"></div>
+   <div class="view-actions">
+    <button aria-label="عکس قبلی" data-step="-1">${icon('arrow-right')}</button>
+    <output></output>
+    <button aria-label="عکس بعدی" data-step="1">${icon('arrow-left')}</button>
+    <button aria-label="بزرگ‌نمایی" data-zoom="1">${icon('zoom-in')}</button>
+    <button aria-label="کوچک‌نمایی" data-zoom="-1">${icon('zoom-out')}</button>
+    <button aria-label="اندازه اصلی" id="resetZoom">${icon('restart')}</button>
+   </div>
+  </div>`)
+  const canvas=$('.canvas'),img=$('.canvas img')
+  let scale=1,x=0,y=0,start,previous
+  const touches=new Map()
+  function paint(){
+   if(!img.naturalWidth)return
+   const fit=Math.min(canvas.clientWidth/img.naturalWidth,canvas.clientHeight/img.naturalHeight)
+   const limitX=Math.max(0,(img.naturalWidth*fit*scale-canvas.clientWidth)/2)
+   const limitY=Math.max(0,(img.naturalHeight*fit*scale-canvas.clientHeight)/2)
+   x=Math.min(limitX,Math.max(-limitX,x))
+   y=Math.min(limitY,Math.max(-limitY,y))
+   img.style.transform=`translate(${x}px,${y}px) scale(${scale})`
+   canvas.style.cursor=scale>1?'grab':'zoom-in'
+  }
+  function zoom(next){
+   scale=Math.max(1,Math.min(5,next))
+   paint()
+  }
+  function show(step){
+   selectPhoto(index+step)
+   img.src=src(p.photos[index])
+   $('.viewer output').textContent=fa(index+1)+' از '+fa(p.photos.length)
+   zoom(1)
+  }
+  img.onload=paint
+  show(0)
+  all('[data-step]').forEach(button=>button.onclick=()=>show(+button.dataset.step))
+  all('[data-zoom]').forEach(button=>button.onclick=()=>zoom(scale+.5*button.dataset.zoom))
+  $('#resetZoom').onclick=()=>zoom(1)
+  canvas.onwheel=e=>{e.preventDefault();zoom(scale-Math.sign(e.deltaY)*.5)}
+  const distance=()=>{
+   const [a,b]=touches.values()
+   return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)
+  }
+  canvas.onpointerdown=e=>{
+   canvas.setPointerCapture(e.pointerId)
+   touches.set(e.pointerId,e)
+   start=touches.size===1?e:null
+   if(touches.size===2)previous=distance()
+  }
+  canvas.onpointermove=e=>{
+   const last=touches.get(e.pointerId)
+   if(!last)return
+   touches.set(e.pointerId,e)
+   if(touches.size===2){
+    const current=distance()
+    zoom(scale*current/Math.max(1,previous))
+    previous=current
+   }else if(scale>1){
+    x+=e.clientX-last.clientX
+    y+=e.clientY-last.clientY
+    paint()
+   }
+  }
+  canvas.onpointerup=e=>{
+   touches.delete(e.pointerId)
+   if(!start)return
+   const dx=e.clientX-start.clientX,dy=e.clientY-start.clientY
+   if(Math.hypot(dx,dy)<6)zoom(scale>1?1:2)
+   else if(scale===1&&Math.abs(dx)>50)show(Math.sign(dx))
+   start=null
+  }
+  canvas.onpointercancel=e=>{touches.delete(e.pointerId);start=null}
+  $('.viewer').parentElement.onkeydown=e=>{
+   if(e.key==='ArrowLeft')show(1)
+   if(e.key==='ArrowRight')show(-1)
+   if(e.key==='+')zoom(scale+.5)
+   if(e.key==='-')zoom(scale-.5)
+  }
+ }
+}
 function property(p){
  if(!p)return missing
  const facts=[['نوع معامله',deals[p.deal]],['نوع ملک',types[p.type]],['محله',districts[p.area]],['متراژ',fa(p.size)+' متر'],['اتاق',fa(p.beds)],['سن بنا',p.age?fa(p.age)+' سال':'نوساز'],['طبقه',p.floor?fa(p.floor):'همکف'],['کد ملک',digits(p.id)]]
  const buyer=p.deal===2
- return `<div class="split property"><div class="large">${photo(p.img,p.title)}${favorite(p)}${p.video!==null?`<button class="btn" data-video="${p.video}">${icon('play-circle')} پخش ویدیوی نمونه</button>`:''}</div><div><small>${buyer?'درخواست خرید · تصویر نمونه':'تهران / '+districts[p.area]}</small><h2>${cost(p)} تومان</h2><div class="facts">${facts.map(([k,v])=>`<div>${k}<b>${v}</b></div>`).join('')}</div>
+ return `<div class="split property">${gallery(p)}<div><small>${buyer?'درخواست خرید · تصویر نمونه':'تهران / '+districts[p.area]}</small><h2>${cost(p)} تومان</h2><div class="facts">${facts.map(([k,v])=>`<div>${k}<b>${v}</b></div>`).join('')}</div>
  <p>${buyer?'امکانات درخواستی':'امکانات ملک'} · ${[...p.extras].map(i=>features[i]).join('، ')}</p>
  <a class="btn" href="contact.html?id=${p.id}&agent=${p.agent}">${buyer?'معرفی ملک به خریدار':'هماهنگی بازدید'} با ${agents[p.agent][0]}</a> <button class="copy" aria-label="کپی لینک">${icon('share')}</button></div></div>
  <div class="block">${heading(1,'فایل‌های مشابه',link(inventory,'همه املاک'))}${grid(listings.filter(x=>x!==p&&x.deal===p.deal).sort((a,b)=>Number(b.type===p.type)-Number(a.type===p.type)).slice(0,3).map(card).join(''))}</div>`
@@ -225,11 +379,32 @@ function article(post){
  const [tag,title,img,lead,...parts]=post
  return `<article class="prose"><small>${tag} · تحریریه ولارا</small>${photo(img,title)}<p>${lead}</p>${parts.map(s=>s.split('|')).map(([h,p])=>`<h2>${h}</h2><p>${p}</p>`).join('')}${link('blog.html','همه مقالات')}</article>`
 }
-function messageForm(coop){
- const p=listings.find(x=>x.id===+params.get('id'))
- const agent=agents.find((_,i)=>String(i)===params.get('agent'))?.[0]
- return `<div class="split"><div>${photo(coop?3184465:3184291)}<h2>${coop?'معرفی ملک یا پیوستن به تیم':'دفتر مشاوران ولارا'}</h2><p>تهران، شمیرانات · شنبه تا پنجشنبه، ۹ تا ۱۸</p><p>در نسخه نمایشی می‌توانید متن پیام را آماده و کپی کنید. شماره تماس و ارسال آنلاین هنوز فعال نیست.</p></div>
- <form id="message" class="panel"><label>نام و نام خانوادگی<input name="name" required></label><label>شماره تماس<input type="tel" name="phone" required></label><label>موضوع<select name="subject">${(coop?['معرفی ملک','همکاری به عنوان مشاور','همکاری با سازندگان']:['مشاوره خرید','رهن و اجاره','هماهنگی بازدید','معرفی ملک به خریدار','فروش ملک']).map(t=>`<option ${p&&t===(p.deal===2?'معرفی ملک به خریدار':'هماهنگی بازدید')?'selected':''}>${t}</option>`).join('')}</select></label><label>پیام<textarea rows="5" required name="body">${agent?'خطاب به '+agent+'\n':''}${p?'درباره '+p.title+'، کد '+digits(p.id)+'\n':''}</textarea></label><button class="btn">${icon('file-copy')} کپی متن پیام</button></form></div>`
+function cooperation(){
+ return `<div class="split"><div>${photo(3184465)}<h2>معرفی ملک یا پیوستن به تیم</h2>
+  <p>متن درخواستتان را کپی کنید یا با دفتر تماس بگیرید.</p>${link('contact.html','شماره‌های دفتر')}</div>
+  <form id="message" class="panel">
+   <label>نام و نام خانوادگی<input name="name" required></label>
+   <label>شماره تماس<input type="tel" name="phone" required></label>
+   <label>موضوع<select name="subject"><option>معرفی ملک</option><option>همکاری به عنوان مشاور</option><option>همکاری با سازندگان</option></select></label>
+   <label>پیام<textarea rows="5" required name="body"></textarea></label>
+   <button class="btn">${icon('file-copy')} کپی متن پیام</button>
+  </form></div>`
+}
+function contact(){
+ const property=listings.find(item=>item.id===Number(params.get('id')))
+ const agent=agents.find((_,i)=>String(i)===params.get('agent'))
+ const lines=officePhones.map(([label,phone])=>`
+  <a class="phone-line" href="tel:${phone.replaceAll(' ','')}">
+   ${icon('phone')} ${label}<b dir="ltr">${digits(phone)}</b>
+  </a>`).join('')
+ return `<div class="split contact">
+  ${photo(3184291,'دفتر مشاوران ولارا')}
+  <div class="panel"><h2>دفتر مشاوران ولارا</h2>
+   <p>تهران، شمیرانات · شنبه تا پنجشنبه، ۹ تا ۱۸</p>
+   ${agent?`<strong>برای ارتباط با ${agent[0]} با دفتر تماس بگیرید.</strong>`:''}
+   ${property?`<p>${property.title} · کد ${digits(property.id)}</p>`:''}
+   <small>شماره‌های آزمایشی</small>${lines}
+  </div></div>`
 }
 function render(){
  if(page==='index')return home()
@@ -238,7 +413,7 @@ function render(){
  document.title=title+' | Velara'
  const content={
   properties:catalog,property:()=>property(p),categories:()=>categories()+stats,team,faq,
-  blog:()=>grid(blog()),article:()=>article(post),contact:()=>messageForm(false),cooperation:()=>messageForm(true),
+  blog:()=>grid(blog()),article:()=>article(post),tools:()=>searchTools,contact,cooperation,
   about:()=>intro+stats+'<h2>چطور کار می‌کنیم؟</h2><p>ابتدا درخواست خرید یا اجاره را با توجه به نیاز خانواده بررسی می‌کنیم. سپس مشاور محله، فایل‌های مناسب را برای بازدید پیشنهاد می‌دهد. مالکان هم می‌توانند از بخش همکاری، مشخصات خانه خود را برای معرفی آماده کنند.</p>'+link('cooperation.html','همکاری با ما'),
   favorites:()=>grid(listings.filter(p=>saved.has(p.id)).map(card).join('')||link(inventory,'هنوز ملکی ذخیره نکرده‌اید. مشاهده املاک'))
  }
@@ -267,21 +442,22 @@ function openModal(html){
  modal.showModal()
  $('.close').onclick=()=>modal.close()
  modal.onclick=e=>{if(e.target===modal)modal.close()}
- modal.onclose=()=>modal.replaceChildren()
+ modal.onclose=()=>{modal.onkeydown=null;modal.replaceChildren()}
 }
 async function copy(text){
  try{await navigator.clipboard.writeText(text);openModal('<p>کپی شد.</p>')}
  catch{openModal('<textarea readonly></textarea>');$('dialog textarea').value=text;$('dialog textarea').select()}
 }
 $('#app').innerHTML=header+render()+footer
-$('#menu').onclick=()=>openModal(`<div class="mobile"><a href="properties.html">موجودی املاک</a><a href="properties.html?deal=0">خرید و فروش</a><a href="properties.html?deal=1">رهن و اجاره</a><a href="index.html#tools">ابزارها</a><a href="blog.html">وبلاگ</a><a href="about.html">درباره ما</a><a href="contact.html">تماس با ما</a><a href="favorites.html">علاقه‌مندی‌ها</a></div>`)
+$('nav a[href="'+activePage+'.html"]')?.setAttribute('aria-current','page')
+$('#menu').onclick=()=>openModal(`<div class="mobile"><a href="index.html">صفحه اصلی</a><a href="properties.html">موجودی املاک</a><a href="properties.html?deal=0">خرید و فروش</a><a href="properties.html?deal=1">رهن و اجاره</a><a href="tools.html">ابزارها</a><a href="blog.html">وبلاگ</a><a href="about.html">درباره ما</a><a href="contact.html">تماس با ما</a><a href="favorites.html">علاقه‌مندی‌ها</a></div>`)
 document.addEventListener('click',e=>{
  const save=e.target.closest('[data-save]'),video=e.target.closest('[data-video]')
  if(save){
   const id=+save.dataset.save
   saved.has(id)?saved.delete(id):saved.add(id)
-  try{localStorage.setItem('velara.saved',JSON.stringify([...saved]))}catch{openModal('<p>ذخیره‌سازی در این مرورگر در دسترس نیست.</p>')}
-  save.setAttribute('aria-pressed',saved.has(id))
+  try{sessionStorage.setItem('velara.saved',JSON.stringify([...saved]))}catch{openModal('<p>ذخیره‌سازی در این مرورگر در دسترس نیست.</p>')}
+  all(`[data-save="${id}"]`).forEach(button=>button.setAttribute('aria-pressed',saved.has(id)))
   if(page==='favorites')$('main').outerHTML=render()
  }
  if(video)openModal(`<video controls playsinline autoplay muted loop src="assets/view${video.dataset.video}.mp4"></video>`)
@@ -296,6 +472,17 @@ addEventListener('scroll',scrollState,{passive:true})
 scrollState()
 if(page==='index'){animateHero();slider()}
 if(page==='properties')initFilter()
-if($('#message'))$('#message').onsubmit=e=>{e.preventDefault();copy([...new FormData(e.target).values()].join('\n'))}
+addEventListener('pageshow',event=>{
+ if(!event.persisted)return
+ saved.clear()
+ loadFavorites()
+ all('[data-save]').forEach(button=>button.setAttribute('aria-pressed',saved.has(+button.dataset.save)))
+ if(page==='favorites')$('main').outerHTML=render()
+})
+if($('.gallery'))initGallery(listings.find(p=>p.id===Number(params.get('id'))))
+if($('#message'))$('#message').onsubmit=e=>{
+ e.preventDefault()
+ copy([...new FormData(e.target).values()].join('\n'))
+}
 if(location.hash==='#tools')$('#tools')?.scrollIntoView()
 
