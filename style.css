@@ -67,8 +67,16 @@ nav a:hover,.drop:hover>a{background:#bb445735}
 .ribbon{display:flex;white-space:nowrap;overflow:hidden;padding:15px 0;color:#e0e8ff}
 .ribbon span{animation:ticker 30s linear infinite}
 @keyframes ticker{to{transform:translateX(100%)}}
+.social{
+ display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;
+ padding:clamp(24px,4vw,48px);border-radius:24px;
+ background:linear-gradient(115deg,#ffdcd9,#e7edff 58%);color:var(--dark)
+}
+.social h2{font-size:clamp(21px,2vw,30px)}
+.social .btn{border-radius:32px}
+.social .ri-instagram-line{font-size:24px}
 .heading,.toolbar,.band .wrap{justify-content:space-between;margin-bottom:25px;flex-wrap:wrap}
-.heading small{font-size:15px;color:var(--accent);border-left:1px solid var(--accent);padding-left:12px;margin-left:6px;vertical-align:middle;letter-spacing:0}
+
 .link{display:inline-flex;font-weight:700;color:var(--primary);font-size:14px}
 .link:hover,.footlinks a:hover,.inner>a:hover{color:var(--accent)}
 .panel,.search,.card,details{background:#fff;border:1px solid var(--line);border-radius:21px;padding:24px;box-shadow:var(--shadow);min-width:0}
@@ -210,7 +218,7 @@ dialog:has(.mobile){margin:0;max-width:none;max-height:none;width:100%;height:10
  .search,.panel{padding:16px}.search,.tiles,.stats{gap:10px}
  .search .btn{font-size:12px;padding:12px 5px}
  .stats a{font-size:11px;padding:8px 0}.stats b{font-size:24px}
- .heading{gap:12px;margin-bottom:18px}.heading small{padding-left:7px}
+ .heading{gap:12px;margin-bottom:18px}
  .link{font-size:13px;gap:4px}.controls button{width:34px;height:34px}
  .film{height:235px}.facts div{font-size:12px}
  .base b{margin-right:3px}.story h3{font-size:17px}

@@ -19,8 +19,8 @@ function loadFavorites(){
 loadFavorites()
 const money=x=>x>=1000?fa(x/1000)+' میلیارد':fa(x)+' میلیون'
 const cost=p=>p.deal===1?`${p.rent?'ودیعه':'رهن کامل'} ${money(p.price)}${p.rent?' · اجاره '+money(p.rent):''}`:(p.deal===2?'بودجه تا ':'')+money(p.price)
-const heading=(n,title,more='')=>`<div class="heading"><h2><small>${digits(number(n))}</small> ${title}</h2>${more}</div>`
-const section=(n,title,content,more='',id='')=>`<section class="wrap block" id="${id}">${heading(n,title,more)}${content}</section>`
+const heading=(title,more='')=>`<div class="heading"><h2>${title}</h2>${more}</div>`
+const section=(title,content,more='',id='')=>`<section class="wrap block" id="${id}">${heading(title,more)}${content}</section>`
 const grid=body=>`<div class="grid">${body}</div>`
 const paths={tools:'ابزارها',properties:'موجودی املاک',categories:'دسته‌بندی املاک',team:'مشاوران ولارا',about:'درباره ما',contact:'تماس با ما',cooperation:'همکاری با ولارا',favorites:'علاقه‌مندی‌ها',blog:'وبلاگ',faq:'سؤالات متداول'}
 const navLinks=Object.entries(paths).map(([k,v])=>`<a href="${k}.html">${v}</a>`).join('')
@@ -141,7 +141,7 @@ const stats=`<div class="stats">${['خانه برای فروش','خانه برا
  return `<a href="${resultsLink(filters)}"><b>${fa(count)}</b>${title} ${icon('arrow-left-up')}</a>`
 }).join('')}</div>`
 const intro=`<div class="split"><button class="film" data-video="0">${photo(1732414)}<span>${icon('play-circle')} ویدیوی معرفی ملک نمونه</span></button><div><h2>گروه مشاوران املاک ولارا</h2><p>از انتخاب محله تا بازدید خانه، مشاوران ولارا در کنار شما هستند. خانه‌های شمال تهران را بر اساس بودجه، متراژ و امکانات مقایسه کنید و گزینه‌های دلخواهتان را برای بازدید نگه دارید.</p>${link('team.html','آشنایی با مشاوران')}</div></div>`
-const searchTools=`${heading(1,'جست‌وجوی ملک',link('favorites.html','علاقه‌مندی‌ها'))}<form action="properties.html" class="search">${fields}<button class="btn">${icon('search')} جست‌وجو و فیلتر</button></form>${stats}`
+const searchTools=`${heading('جست‌وجوی ملک',link('favorites.html','علاقه‌مندی‌ها'))}<form action="properties.html" class="search">${fields}<button class="btn">${icon('search')} جست‌وجو و فیلتر</button></form>${stats}`
 
 const offers = {
  rent: {deal:1,residential:'on'},
@@ -152,9 +152,9 @@ const offers = {
 function resultsLink(filters){
  return inventory+'?'+new URLSearchParams(filters)
 }
-function collection(n,title,filters){
+function collection(title,filters){
  const items=filterListings(new URLSearchParams(filters)).slice(0,3)
- return section(n,title,grid(items.map(card).join('')),link(resultsLink(filters),'مشاهده بیشتر'))
+ return section(title,grid(items.map(card).join('')),link(resultsLink(filters),'مشاهده بیشتر'))
 }
 function promotion(filters,img,title,caption){
  return `<a class="promo wrap" href="${resultsLink(filters)}">
@@ -163,18 +163,24 @@ function promotion(filters,img,title,caption){
 }
 function home(){return hero()+`<div class="ribbon">${('<span>خرید و فروش　 •　 آپارتمان نوساز　 •　 رهن و اجاره　 •　 خانه ویلایی　 •　 مشاوره تخصصی　 •　 </span>').repeat(6)}</div>
  <section class="wrap block" id="tools">${searchTools}</section>`+
- section(2,'تازه‌ترین املاک',grid(listings.slice(0,6).map(card).join('')),link(inventory,'همه املاک'))+
- collection(3,'خانه‌های اجاره‌ای',offers.rent)+
+ section('تازه‌ترین املاک',grid(listings.slice(0,6).map(card).join('')),link(inventory,'همه املاک'))+
+ collection('خانه‌های اجاره‌ای',offers.rent)+
  promotion(offers.budget,1571458,'با ودیعه زیر یک میلیارد در زعفرانیه خانه بگیرید','اجاره ماهانه از ۲۲ میلیون تومان')+
- collection(4,'فروش در منطقه یک تهران',offers.district)+
- section(5,'دسته‌بندی املاک',categories(),link('categories.html','همه دسته‌ها'))+
+ collection('فروش در منطقه یک تهران',offers.district)+
+ section('دسته‌بندی املاک',categories(),link('categories.html','همه دسته‌ها'))+
  promotion(offers.newBuild,323780,'اولین ساکن خانه باشید','خانه‌های نوساز برای فروش')+
- collection(6,'اجاره در زعفرانیه با ودیعه زیر یک میلیارد',offers.budget)+
- section(7,'درباره ولارا',intro,link('about.html','درباره ما'))+
- section(8,'مشاوران ما',team(),link('team.html','تیم ولارا'))+
+ collection('اجاره در زعفرانیه با ودیعه زیر یک میلیارد',offers.budget)+
+ section('درباره ولارا',intro,link('about.html','درباره ما'))+
+ section('مشاوران ما',team(),link('team.html','تیم ولارا'))+
  `<div class="band"><div class="wrap"><h2>ملکی برای فروش یا اجاره دارید؟</h2>${link('cooperation.html','همکاری با ولارا')}</div></div>`+
- section(9,'مجله ولارا',`<div class="window"><div class="slider">${blog()}</div></div>`,`<div class="controls"><button aria-label="مقاله قبلی" id="back">${icon('arrow-right')}</button><button aria-label="مقاله بعدی" id="forward">${icon('arrow-left')}</button>${link('blog.html','همه مقالات')}</div>`)+
- section(10,'سؤالات متداول',faq(3),link('faq.html','همه پرسش‌ها'))
+ section('مجله ولارا',`<div class="window"><div class="slider">${blog()}</div></div>`,`<div class="controls"><button aria-label="مقاله قبلی" id="back">${icon('arrow-right')}</button><button aria-label="مقاله بعدی" id="forward">${icon('arrow-left')}</button>${link('blog.html','همه مقالات')}</div>`)+
+ section('سؤالات متداول',faq(3),link('faq.html','همه پرسش‌ها'))+
+ `<section class="wrap social">
+   <h2>ما را در شبکه‌های اجتماعی هم دنبال کنید</h2>
+   <a class="btn" href="https://www.instagram.com/explore/search/keyword/?q=Velara" target="_blank" rel="noopener noreferrer">
+    ${icon('instagram')} اینستاگرام ولارا ${icon('arrow-left-up')}
+   </a>
+ </section>`
 }
 const normalize=value=>value.trim().replace(/[۰-۹٠-٩]/g,d=>d.charCodeAt(0)%16).replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[٬,]/g,'')
 const range=(key,title)=>`<fieldset><legend>${title}</legend>${['از','تا'].map((t,i)=>`<input inputmode="numeric" name="${key+i}" placeholder="${t}" aria-label="${title+' '+t}">`).join('')}</fieldset>`
@@ -372,7 +378,7 @@ function property(p){
  return `<div class="split property">${gallery(p)}<div><small>${buyer?'درخواست خرید · تصویر نمونه':'تهران / '+districts[p.area]}</small><h2>${cost(p)} تومان</h2><div class="facts">${facts.map(([k,v])=>`<div>${k}<b>${v}</b></div>`).join('')}</div>
  <p>${buyer?'امکانات درخواستی':'امکانات ملک'} · ${[...p.extras].map(i=>features[i]).join('، ')}</p>
  <a class="btn" href="contact.html?id=${p.id}&agent=${p.agent}">${buyer?'معرفی ملک به خریدار':'هماهنگی بازدید'} با ${agents[p.agent][0]}</a> <button class="copy" aria-label="کپی لینک">${icon('share')}</button></div></div>
- <div class="block">${heading(1,'فایل‌های مشابه',link(inventory,'همه املاک'))}${grid(listings.filter(x=>x!==p&&x.deal===p.deal).sort((a,b)=>Number(b.type===p.type)-Number(a.type===p.type)).slice(0,3).map(card).join(''))}</div>`
+ <div class="block">${heading('فایل‌های مشابه',link(inventory,'همه املاک'))}${grid(listings.filter(x=>x!==p&&x.deal===p.deal).sort((a,b)=>Number(b.type===p.type)-Number(a.type===p.type)).slice(0,3).map(card).join(''))}</div>`
 }
 function article(post){
  if(!post)return missing
